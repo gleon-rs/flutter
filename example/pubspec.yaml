@@ -14,7 +14,7 @@ dependencies:
 
 dev_dependencies:
   # Golden harness whose tests compare with gleon (test/counter_page_test.dart).
-  alchemist: ^0.14.1
+  alchemist: ^0.15.0
   bench_press: ^0.4.2
   dart_code_metrics_presets: ^2.34.0
   flutter_lints: ^6.0.0 # Included by ../analysis_options.yaml.
