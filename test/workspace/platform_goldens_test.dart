@@ -195,7 +195,7 @@ void main() {
           'gleon: golden "${Caption.golden}" was recorded on '
           '$otherOsVersionPlatform, and this is $hostPlatform',
         ),
-        contains('not compared across versions of an OS'),
+        contains('not compared across versions or CPUs of an OS'),
       ),
     ]);
     expect(again, isEmpty, reason: 'once per session');
@@ -234,7 +234,7 @@ void main() {
     ]);
     expect(
       lines.single,
-      isNot(contains('not compared across versions of an OS')),
+      isNot(contains('not compared across versions or CPUs of an OS')),
       reason: 'the warning of the fallback platform says it all',
     );
   });
