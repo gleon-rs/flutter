@@ -12,7 +12,9 @@
   form of it, is a config error that names the platform of the host. Then
   run `flutter test --update-goldens` on that platform: goldens stamped `macos-aarch64` by an
   earlier version count as recorded on another platform, and the case reports of
-  `.gleon/runs/` move to folders that name the version.
+  `.gleon/runs/` move to folders that name the version. Delete `.gleon/runs/` once: the reports
+  of the old folders stay otherwise, and `bin/check_cases.dart` and `gleon report` read every
+  report of a run directory.
 - Case reports use schema 6 (`case.v6.json` of gleon): `platform.os_version`, and
   `source.host_os` with the full version of the host (`macOS 27.3 (26C62)`).
 - The native library is gleon 0.5.0 (C ABI 14): the engine reports the platform of the host, so

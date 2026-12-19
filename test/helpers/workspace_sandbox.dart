@@ -219,13 +219,21 @@ String get foreignPlatform => hostPlatform.startsWith('linux-')
     ? 'windows-11-x86_64'
     : 'linux-ubuntu26.04-x86_64';
 
-/// Another version of this platform's OS, on its architecture
-/// (`macos-1-aarch64` on macOS 27): another platform, whose glyphs differ.
+/// Another version of this platform's OS, on its architecture, one its OS
+/// reports (a `fallback_platform` must name such a version):
+/// `macos-1-aarch64` on macOS 27, `windows-10-x86_64` on Windows 11,
+/// `linux-debian12-x86_64` on Ubuntu. Another platform, whose glyphs differ.
 String get otherOsVersionPlatform => switch (hostPlatform.split('-')) {
   [final os, final version, final arch] =>
-    '$os-${version == '1' ? '2' : '1'}-$arch',
+    '$os-${_otherVersion(os, version)}-$arch',
   _ => fail('no OS version in $hostPlatform'),
 };
+
+String _otherVersion(String os, String version) => switch (os) {
+  'windows' => ['11', '10'],
+  'linux' => ['debian12', 'debian13'],
+  _ => ['1', '2'],
+}.firstWhere((other) => other != version);
 
 void _writeConfig(Directory root, String yaml) =>
     File('${root.path}/.gleon/gleon.yaml').writeAsStringSync(yaml);
