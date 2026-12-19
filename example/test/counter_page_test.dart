@@ -98,7 +98,7 @@ Directory _goldensDir({
     File('${dir.path}/.gleon/gleon.yaml')
       ..parent.createSync()
       ..writeAsStringSync('''
-fallback_platform: fuchsia-x86_64
+fallback_platform: fuchsia-1-x86_64
 screenshots:
   - include: "goldens/*.png"
     mode: exact

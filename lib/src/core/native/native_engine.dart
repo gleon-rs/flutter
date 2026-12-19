@@ -20,11 +20,14 @@ import 'native_outcome.dart';
 abstract final class NativeEngine {
   /// C contract version this Dart code understands (`ABI_VERSION` in
   /// `gleon-ffi`). Keep both in lockstep.
-  static const expectedAbiVersion = 13;
+  static const expectedAbiVersion = 14;
 
   /// Asked once per process, on the first call.
   // ignore: avoid-explicit-type-declaration, not obvious from the initializer.
   static final int _abiVersion = loadAbiVersion(GleonFfi.abiVersion);
+
+  /// Asked once per process, after the ABI check.
+  static final String _hostPlatform = _text(GleonFfi.hostPlatform());
 
   /// `gleon_golden` mode: compare the candidate with the golden.
   static const _compareMode = 0;
@@ -46,6 +49,18 @@ abstract final class NativeEngine {
   /// `GLEON_RUN_ID` and `GLEON_REQUIRE_CANONICAL` from the packed strings
   /// instead of the process environment.
   static const _environmentFlag = 2;
+
+  /// The key of this process's platform, e.g. `macos-27-aarch64`: its OS, the
+  /// version of that OS and its architecture. The engine stamps the goldens
+  /// it records with it and keeps the case reports of the platform under it;
+  /// it is read from the library, never built here, so both always agree.
+  ///
+  /// Throws a [StateError] when the library is missing or speaks another ABI.
+  static String get hostPlatform {
+    checkAbiVersion(_abiVersion);
+
+    return _hostPlatform;
+  }
 
   /// Opens a native session: with [hasWorkspaces], each golden belongs to
   /// the nearest directory above it with `.gleon/gleon.yaml`. [environment]

@@ -19,13 +19,13 @@ void main() {
       ..writeAsStringSync(content);
   }
 
-  /// A report of macOS that compared the golden [name]`.png` with text.
+  /// A report of macOS 27 that compared the golden [name]`.png` with text.
   String report(String name) => json.encode({
     'comparison': {'text_tolerance': CaseCheck.ownText},
     'golden': {'path': '$name.png'},
     'name': name,
     'outcome': 'match',
-    'platform': {'arch': 'aarch64', 'os': 'macos'},
+    'platform': {'arch': 'aarch64', 'os': 'macos', 'os_version': '27'},
     'run_id': 'run-1',
     'schema_version': CaseCheck.schemaVersion,
   });
@@ -38,12 +38,12 @@ void main() {
   }
 
   test('a run as expected passes', () async {
-    write('macos-aarch64/test/goldens/a.json', report('test/goldens/a'));
-    write('macos-aarch64/test/goldens/b.json', report('test/goldens/b'));
+    write('macos-27-aarch64/test/goldens/a.json', report('test/goldens/a'));
+    write('macos-27-aarch64/test/goldens/b.json', report('test/goldens/b'));
 
     final result = await checkCases([
       '--fallback-platform',
-      'macos-aarch64',
+      'macos-27-aarch64',
       '--min-cases',
       '2',
       '--run-id',
@@ -53,16 +53,39 @@ void main() {
     expect(result.exitCode, 0, reason: '${result.stderr}');
   });
 
+  test('--canonical fails a run of another platform', () async {
+    write('macos-27-aarch64/test/goldens/a.json', report('test/goldens/a'));
+
+    final canonical = await checkCases([
+      '--fallback-platform',
+      'macos-27-aarch64',
+      '--canonical',
+    ]);
+    expect(canonical.exitCode, 0, reason: '${canonical.stderr}');
+    final moved = await checkCases([
+      '--fallback-platform',
+      'macos-26-aarch64',
+      '--canonical',
+    ]);
+    expect(moved.exitCode, 1);
+    expect(
+      moved.stderr,
+      contains(
+        'ran on macos-27-aarch64, expected macos-26-aarch64 (--canonical)',
+      ),
+    );
+  });
+
   test('every file is checked, and any problem fails the run', () async {
     write('a.json', '{"golden": ');
     write('b.json', '[]');
-    write('macos-aarch64/test/goldens/c.json', report('test/goldens/c'));
+    write('macos-27-aarch64/test/goldens/c.json', report('test/goldens/c'));
     // The flat layout of an older gleon.
     write('test/goldens/d.json', report('test/goldens/d'));
 
     final result = await checkCases([
       '--fallback-platform',
-      'macos-aarch64',
+      'macos-27-aarch64',
       '--min-cases',
       '5',
       '--run-id',
@@ -77,7 +100,7 @@ void main() {
         contains('c.json: run_id run-1, expected run-2'),
         contains(
           'd.json: lies at test/goldens/d.json, expected '
-          'macos-aarch64/test/goldens/d.json',
+          'macos-27-aarch64/test/goldens/d.json',
         ),
         contains('4 case reports, expected at least 5.'),
       ),

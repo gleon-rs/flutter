@@ -9,7 +9,7 @@ inputs:
     description: >-
       Exact Flutter release. Pinned so formatter/analyzer updates never change CI results on their
       own and every OS of a release uses the same SDK; bump it deliberately.
-    default: "3.50.0"
+    default: "3.50.3"
   target:
     description: Native target key of this runner (macos-arm64, linux-x64, linux-arm64, windows-x64).
     required: true
@@ -50,7 +50,7 @@ runs:
     # Flutter publishes no Linux arm64 archives; a git checkout bootstraps the arm64 Dart SDK.
     - name: Set up Flutter
       if: ${{ !(runner.os == 'Linux' && runner.arch == 'ARM64') }}
-      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
       with:
         flutter-version: ${{ inputs.flutter-version }}
         channel: stable
@@ -105,6 +105,9 @@ runs:
       if: ${{ inputs.build == 'true' && steps.cache.outputs.cache-hit != 'true' }}
       shell: bash
       working-directory: flutter
+      # The oldest macOS the library runs on (the README promises 11), whatever the runner's SDK.
+      env:
+        MACOSX_DEPLOYMENT_TARGET: "11.0"
       # Plain `dart`, not `dart run`: the latter would run the build hook, which needs this library.
       run: |
         flutter pub get

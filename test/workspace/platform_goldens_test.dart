@@ -164,6 +164,81 @@ void main() {
     },
   );
 
+  // The goldens of `example/` after a macOS update: recorded on the version
+  // the workspace names, compared on the next one, whose glyphs differ.
+  testWidgets('another version of this OS ignores the text and warns once', (
+    tester,
+  ) async {
+    final sandbox = WorkspaceSandbox.create(_yaml(otherOsVersionPlatform));
+    await _record(tester, sandbox);
+    _restamp(sandbox, otherOsVersionPlatform);
+    // One session, as one test process has: the warning is per session.
+    final session = sandbox.session();
+    final same = await capturePrints(
+      () async => expect(await _compare(sandbox, session: session), isNull),
+    );
+
+    expect(same, isEmpty, reason: 'its text does not differ');
+
+    await tester.pumpWidget(const Caption(digits: '0123456780'));
+    final first = await capturePrints(
+      () async => expect(await _compare(sandbox, session: session), isNull),
+    );
+    final again = await capturePrints(
+      () async => expect(await _compare(sandbox, session: session), isNull),
+    );
+    final report = sandbox.readCase(_name);
+
+    expect(first, [
+      allOf(
+        startsWith(
+          'gleon: golden "${Caption.golden}" was recorded on '
+          '$otherOsVersionPlatform, and this is $hostPlatform',
+        ),
+        contains('not compared across versions or CPUs of an OS'),
+      ),
+    ]);
+    expect(again, isEmpty, reason: 'once per session');
+    expect(report['golden'], containsPair('platform', otherOsVersionPlatform));
+    expect(
+      report['comparison'],
+      containsPair('text_tolerance', CaseCheck.otherText),
+    );
+
+    await tester.pumpWidget(const Caption(shift: 24));
+    final shifted = await _compare(sandbox, session: session);
+
+    expect(
+      shifted,
+      contains('The golden was recorded on $otherOsVersionPlatform.'),
+      reason: 'everything but text is still compared',
+    );
+  });
+
+  testWidgets('the fallback platform warns once about another version', (
+    tester,
+  ) async {
+    final sandbox = WorkspaceSandbox.create(_yaml(hostPlatform));
+    await _record(tester, sandbox);
+    _restamp(sandbox, otherOsVersionPlatform);
+    await tester.pumpWidget(const Caption(digits: '0123456780'));
+    final lines = await capturePrints(
+      () async => expect(await _compare(sandbox), isNull),
+    );
+
+    expect(lines, [
+      startsWith(
+        'gleon: golden "${Caption.golden}" was recorded on '
+        '$otherOsVersionPlatform',
+      ),
+    ]);
+    expect(
+      lines.single,
+      isNot(contains('not compared across versions or CPUs of an OS')),
+      reason: 'the warning of the fallback platform says it all',
+    );
+  });
+
   testWidgets('an invalid GLEON_REQUIRE_CANONICAL fails every golden', (
     tester,
   ) async {
@@ -182,8 +257,31 @@ void main() {
     );
   });
 
+  testWidgets('a fallback platform without an OS version is a config error', (
+    tester,
+  ) async {
+    final sandbox = WorkspaceSandbox.create(_yaml('macos-aarch64'));
+    await tester.pumpWidget(const Caption());
+
+    expect(
+      await _compare(sandbox),
+      contains('fallback_platform: an OS version is required'),
+    );
+  });
+
+  testWidgets('a fallback platform with a version its OS never reports is a '
+      'config error', (tester) async {
+    final sandbox = WorkspaceSandbox.create(_yaml('macos-27.3-aarch64'));
+    await tester.pumpWidget(const Caption());
+
+    expect(
+      await _compare(sandbox),
+      contains("fallback_platform: OS version '27.3' of macos is not one"),
+    );
+  });
+
   testWidgets('an unknown fallback platform is a config error', (tester) async {
-    final sandbox = WorkspaceSandbox.create(_yaml('macos-armv9'));
+    final sandbox = WorkspaceSandbox.create(_yaml('macos-27-armv9'));
     await tester.pumpWidget(const Caption());
     final compared = await _compare(sandbox);
     final updated = await withGoldenUpdates(

@@ -9,7 +9,10 @@ import 'dart:convert';
 /// Reports of [fallbackPlatform] compared it with text (the default text
 /// tolerance of the platform a golden was recorded on), reports of every
 /// other platform with text ignored. Expects unset text tolerances (the
-/// defaults).
+/// defaults). Every report names the OS version of its platform; with
+/// [isCanonical] every report ran on [fallbackPlatform] itself, so a runner
+/// that moved to another version of its OS fails instead of quietly
+/// ignoring text.
 ///
 /// Plain Dart (no Flutter imports): maintainer tooling, tested directly.
 final class CaseCheck {
@@ -20,12 +23,16 @@ final class CaseCheck {
     int? minCases,
     Set<String>? outcomes,
     this.runId,
+    this.isCanonical = false,
   }) : minCases = minCases ?? 1,
        outcomes = outcomes ?? defaultOutcomes;
 
-  /// The platform key of the canonical platform (e.g. `macos-aarch64`), the
-  /// name of the directory gleon files its case reports under.
+  /// The platform key of the canonical platform (e.g. `macos-27-aarch64`),
+  /// the name of the directory gleon files its case reports under.
   final String fallbackPlatform;
+
+  /// Whether every report must come from [fallbackPlatform].
+  final bool isCanonical;
 
   /// The fewest reports.
   final int minCases;
@@ -49,7 +56,7 @@ final class CaseCheck {
 
   /// The case report schema version gleon writes (`CASE_SCHEMA_VERSION` in
   /// gleon-model's `src/case.rs`).
-  static const schemaVersion = 5;
+  static const schemaVersion = 6;
 
   /// What the report [content] (JSON text of one case report file at
   /// [location], `/`-separated and relative to `cases/`) shows that it
@@ -70,10 +77,17 @@ final class CaseCheck {
       'platform': {'arch': final String arch, 'os': final String os},
       'schema_version': final int version,
     }) {
-      // `<os>-<arch>`: the one form of `PlatformInfo::key` (gleon-model's
+      // `<os>-<os_version>-<arch>`, or `<os>-<arch>` on an OS gleon names no
+      // version of: the forms of `PlatformInfo::key` (gleon-model's
       // `src/platform.rs`) a gleon-ffi report has, since gleon-ffi records
-      // the host, whose OS and architecture contain no `-`.
-      final platformKey = '$os-$arch';
+      // the host, whose OS, OS version and architecture contain no `-`.
+      final osVersion = switch (decoded['platform']) {
+        {'os_version': final String osVersion} => osVersion,
+        _ => null,
+      };
+      final platformKey = osVersion == null
+          ? '$os-$arch'
+          : '$os-$osVersion-$arch';
       final recorded = golden['platform']?.toString();
       final reportRunId = decoded['run_id']?.toString();
       final text = switch (comparison['text_tolerance']) {
@@ -86,6 +100,9 @@ final class CaseCheck {
           : otherText;
 
       return [
+        if (osVersion == null) 'the platform $platformKey names no OS version',
+        if (isCanonical && platformKey != fallbackPlatform)
+          'ran on $platformKey, expected $fallbackPlatform (--canonical)',
         if (location != belongs) 'lies at $location, expected $belongs',
         if (version != schemaVersion)
           'schema_version $version, expected $schemaVersion',

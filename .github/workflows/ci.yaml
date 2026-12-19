@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"ubuntu-26.04","target":"linux-x64"}]' || '[{"os":"macos-26","target":"macos-arm64"},{"os":"ubuntu-26.04","target":"linux-x64"},{"os":"ubuntu-26.04-arm","target":"linux-arm64"},{"os":"windows-2025","target":"windows-x64"}]') }}
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"ubuntu-26.04","target":"linux-x64"}]' || '[{"os":"xcode-27","target":"macos-arm64"},{"os":"ubuntu-26.04","target":"linux-x64"},{"os":"ubuntu-26.04-arm","target":"linux-arm64"},{"os":"windows-2025","target":"windows-x64"}]') }}
     defaults:
       run:
         shell: bash
@@ -58,7 +58,7 @@ jobs:
         run: echo "gleon_ref=$(tr -d '[:space:]' < native/gleon_ref)" >> "$GITHUB_OUTPUT"
 
       # Case reports are validated against the committed JSON Schema of the pinned engine
-      # (`git -C ../gleon show <pin>:gleon-model/schema/case.v5.json`), and the Dart bindings
+      # (`git -C ../gleon show <pin>:gleon-model/schema/case.v6.json`), and the Dart bindings
       # against the ABI version and struct layout the pinned `gleon-ffi/src/lib.rs` asserts; the
       # tests skip that without the checkout or the commit.
       - name: Check out the gleon schemas and C contract
@@ -107,20 +107,24 @@ jobs:
           flutter analyze --fatal-infos
           flutter test
 
-      # Proves the platform-aware goldens: every golden was recorded on macOS (the
+      # Proves the platform-aware goldens: every golden was recorded on macOS 27 (the
       # fallback_platform), which compared them with text, every other host with text ignored (a
-      # silent loose comparison on macOS would pass otherwise).
+      # silent loose comparison on macOS would pass otherwise). --canonical: the macOS job ran on
+      # that very platform, so a runner image that moves to another macOS version fails here
+      # instead of quietly ignoring text (GLEON_REQUIRE_CANONICAL only applies on the
+      # fallback_platform).
       - name: Check the example's case reports
         env:
           GLEON_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          CANONICAL: ${{ matrix.target == 'macos-arm64' && '--canonical' || '' }}
         run: |
           # One case per committed golden of the example.
           goldens=$(git ls-files 'example/test/goldens/*.png' | wc -l | tr -d ' ')
           # With none (a moved directory), --min-cases 0 would pass on no reports at all.
           [ "$goldens" -gt 0 ] || { echo "no goldens under example/test/goldens"; exit 1; }
           dart bin/check_cases.dart example/.gleon/runs/latest \
-            --fallback-platform macos-aarch64 --min-cases "$goldens" --outcome match \
-            --run-id "$GLEON_RUN_ID"
+            --fallback-platform macos-27-aarch64 $CANONICAL --min-cases "$goldens" \
+            --outcome match --run-id "$GLEON_RUN_ID"
 
       # Keeps the example's alchemist benchmark compiling and its passes green (numbers: the manual
       # Benchmark workflow).
@@ -180,7 +184,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, target: macos-arm64 }
+          - { os: xcode-27, target: macos-arm64 }
           - { os: ubuntu-26.04, target: linux-x64 }
     defaults:
       run:

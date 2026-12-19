@@ -62,7 +62,7 @@ responsive would instead copy into `malloc`ed memory and make non-leaf calls in 
 ## Checks
 
 The SDK is pinned in `.fvmrc` ([FVM](https://fvm.app)): run Flutter and Dart through `fvm`, as
-below. Without FVM, use Flutter 3.50.0. Tools that the scripts start (`flutter`, `dart`) come
+below. Without FVM, use Flutter 3.50.3. Tools that the scripts start (`flutter`, `dart`) come
 from `PATH`, which `fvm` sets to the pinned SDK.
 
 ```sh
@@ -84,7 +84,7 @@ and a changed digit fails on this platform. CI runs it on macOS and Linux with
 no directory holding cargo, rustc or rustup, and the run fails if the hook built the library from
 source. Ctrl-C stops its server and removes its temporary directories.
 
-Case reports written by the tests are validated against `case.v5.json` of the pinned commit
+Case reports written by the tests are validated against `case.v6.json` of the pinned commit
 (`native/gleon_ref`, read with `git show` whatever the checkout's own state) when a gleon checkout
 that has that commit sits next to this repository (`../gleon`, as in CI); without it that check is
 skipped.
