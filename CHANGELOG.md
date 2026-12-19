@@ -8,7 +8,8 @@
   same OS is another platform: its text is ignored, everything else is still compared, and a pass
   whose text differed says so once per test process.
 - **Migrate:** name the version in `fallback_platform` (`macos-aarch64` becomes
-  `macos-27-aarch64`); one without it is a config error that names the platform of the host. Then
+  `macos-27-aarch64`), as the OS reports it (`27`, not `27.3`); one without it, or with another
+  form of it, is a config error that names the platform of the host. Then
   run `flutter test --update-goldens` on that platform: goldens stamped `macos-aarch64` by an
   earlier version count as recorded on another platform, and the case reports of
   `.gleon/runs/` move to folders that name the version.

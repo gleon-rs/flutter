@@ -349,8 +349,10 @@ artifacts: .gleon/runs/latest/artifacts
 - **`fallback_platform`** applies to every golden of the workspace. It names the OS, its version
   and the architecture, under the names a process reports (`macos-27-aarch64`,
   `linux-ubuntu26.04-x86_64`, `windows-11-x86_64`; `arm64`, `x64` and `darwin` read as
-  `aarch64`, `x86_64` and `macos`), or as `{ os: macos, os_version: "27", arch: aarch64 }`. One
-  without the OS version is a config error, whose message names the platform of the host.
+  `aarch64`, `x86_64` and `macos`), or as `{ os: macos, os_version: "27", arch: aarch64 }`. The
+  version is the one the OS reports: the major version on macOS, the distribution and its release
+  on Linux (`ubuntu26.04`), `10` or `11` on Windows. One without it, or with another one
+  (`macos-27.3-aarch64`), is a config error, whose message names the platform of the host.
 - **`exclude`** is the opt-out: such a golden compares exactly, its text as pixels, and is written
   without a stamp, as Flutter does. A golden that no rule matches compares exactly too, but is
   stamped and tracked.

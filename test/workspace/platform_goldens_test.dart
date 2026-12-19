@@ -269,6 +269,17 @@ void main() {
     );
   });
 
+  testWidgets('a fallback platform with a version its OS never reports is a '
+      'config error', (tester) async {
+    final sandbox = WorkspaceSandbox.create(_yaml('macos-27.3-aarch64'));
+    await tester.pumpWidget(const Caption());
+
+    expect(
+      await _compare(sandbox),
+      contains("fallback_platform: OS version '27.3' of macos is not one"),
+    );
+  });
+
   testWidgets('an unknown fallback platform is a config error', (tester) async {
     final sandbox = WorkspaceSandbox.create(_yaml('macos-27-armv9'));
     await tester.pumpWidget(const Caption());
