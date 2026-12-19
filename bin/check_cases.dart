@@ -5,7 +5,7 @@
 ///
 /// ```sh
 /// dart bin/check_cases.dart <runs dir> --fallback-platform <key>
-///   [--min-cases <n>] [--outcome <outcome>]... [--run-id <id>]
+///   [--canonical] [--min-cases <n>] [--outcome <outcome>]... [--run-id <id>]
 /// ```
 ///
 /// `<runs dir>` is a copy of `.gleon/runs/latest` (with `cases/`). A file
@@ -23,10 +23,13 @@ import 'src/cli.dart';
 
 const _cli = Cli('check_cases', '''
 Usage: dart bin/check_cases.dart <runs dir> --fallback-platform <key>
-  [--min-cases <n>] [--outcome <outcome>]... [--run-id <id>]
+  [--canonical] [--min-cases <n>] [--outcome <outcome>]... [--run-id <id>]
 
   --fallback-platform  the platform key of the canonical platform, which
-                       records every golden (e.g. macos-aarch64)
+                       records every golden (e.g. macos-27-aarch64)
+  --canonical          every report ran on the fallback platform (the job
+                       that compares text: fails when its runner moved to
+                       another OS version)
   --min-cases <n>      at least this many reports (default 1)
   --outcome <name>     an allowed outcome; repeatable (default identical, match)
   --run-id <id>        every report has this run id
@@ -68,6 +71,7 @@ void main(List<String> args) {
   String? fallbackPlatform;
   String? runId;
   int? minCases;
+  var isCanonical = false;
   final outcomes = <String>{};
   final rest = args.iterator;
   while (rest.moveNext()) {
@@ -85,6 +89,9 @@ void main(List<String> args) {
 
       case '--run-id':
         runId = _cli.value(rest);
+
+      case '--canonical':
+        isCanonical = true;
 
       case '-h' || '--help':
         _cli.help();
@@ -107,6 +114,7 @@ void main(List<String> args) {
       minCases: minCases,
       outcomes: outcomes.isEmpty ? null : outcomes,
       runId: runId,
+      isCanonical: isCanonical,
     ),
     runs: runs,
   );

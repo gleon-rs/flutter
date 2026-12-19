@@ -25,7 +25,7 @@ void _expectSchemaRejectsOffContractCases() {
     'golden': {'path': 'a.png', 'sha256': '0' * 64},
     'name': 'a',
     'outcome': 'identical',
-    'platform': {'arch': 'aarch64', 'os': 'macos'},
+    'platform': {'arch': 'aarch64', 'os': 'macos', 'os_version': '27'},
     'recorded_at': '2026-09-27T12:00:00.000Z',
     'regions': <Object>[],
     'schema_version': CaseCheck.schemaVersion,
@@ -35,7 +35,8 @@ void _expectSchemaRejectsOffContractCases() {
   final failed = {
     ...valid,
     'artifacts': {
-      'candidate': '.gleon/runs/latest/artifacts/macos-aarch64/a/candidate.png',
+      'candidate':
+          '.gleon/runs/latest/artifacts/macos-27-aarch64/a/candidate.png',
     },
     'error_kind': 'image',
     'golden': {'blob': 'sha256:${'0' * 64}', 'path': 'a.png'},
@@ -46,7 +47,11 @@ void _expectSchemaRejectsOffContractCases() {
 
   final recorded = {
     ...valid,
-    'golden': {'path': 'a.png', 'platform': 'linux-x86_64', 'sha256': '0' * 64},
+    'golden': {
+      'path': 'a.png',
+      'platform': 'linux-ubuntu26.04-x86_64',
+      'sha256': '0' * 64,
+    },
   };
 
   expect(schema?.validate(valid).isValid, isTrue);

@@ -4,7 +4,8 @@
 /// The asset id is this library's URI and must match `_assetName` in
 /// `hook/build.dart`.
 ///
-/// Every call is a leaf call, which is the right trade-off for tests:
+/// Every call but [GleonFfi.hostPlatform] (asked once per process) is a leaf
+/// call, which is the right trade-off for tests:
 ///
 /// * Inputs are passed zero-copy via `Uint8List.address`,
 ///   `Uint32List.address` and the `.address` of a `Struct.create`d
@@ -35,6 +36,12 @@ abstract final class GleonFfi {
   /// `gleon_ffi_abi_version`: the C contract version of the library.
   @Native<Uint32 Function()>(symbol: 'gleon_ffi_abi_version', isLeaf: true)
   external static int abiVersion();
+
+  /// `gleon_ffi_host_platform`: the key of this process's platform
+  /// (`macos-27-aarch64`) as UTF-8 in the library's own memory, never freed.
+  /// Not a leaf call: it returns a struct by value (see the library comment).
+  @Native<GleonSlice Function()>(symbol: 'gleon_ffi_host_platform')
+  external static GleonSlice hostPlatform();
 
   /// `gleon_session_new`: the per-process state (workspace, config, names of
   /// this integration) from `flags` and the packed session strings. Never

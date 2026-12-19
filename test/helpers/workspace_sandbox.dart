@@ -7,13 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gleon/src/core/compare/golden_tolerance.dart';
 import 'package:gleon/src/core/config/gleon_session.dart';
 import 'package:gleon/src/core/hook/native_target.dart';
+import 'package:gleon/src/core/native/native_engine.dart';
 import 'package:gleon/src/flutter/flutter_session.dart';
 import 'package:gleon/src/flutter/gleon_file_comparator.dart';
 import 'package:gleon/src/flutter/gleon_matches_golden_file.dart';
 import 'package:gleon/src/flutter/ignore_regions.dart';
 import 'package:json_schema/json_schema.dart';
 
-import 'gleon_platform.dart';
 import 'session_file_comparator.dart';
 
 /// The package goldens, relative to the package root (`flutter test`'s
@@ -25,7 +25,7 @@ const goldenSource = 'test/goldens';
 final String gleonPin =
     NativeTarget.readPin(Directory.current.uri) ?? fail('no native/gleon_ref');
 
-/// `case.v5.json` of the pinned commit ([gleonPin]) in a sibling gleon
+/// `case.v6.json` of the pinned commit ([gleonPin]) in a sibling gleon
 /// checkout (`../gleon`, as in CI), or null without that checkout or commit.
 /// Read from git, not the working tree: the checkout may be at another
 /// commit.
@@ -209,14 +209,23 @@ final class WorkspaceSandbox {
       () => goldenFileComparator = original;
 }
 
-/// The name gleon gives this platform: the `fallback_platform` naming it, and
-/// the platform of the goldens it records.
-String get hostPlatform =>
-    (NativeTarget.host ?? fail('tests run on a native target')).gleonPlatform;
+/// The name gleon gives this platform (`macos-27-aarch64`), as the engine
+/// reports it: the `fallback_platform` naming it, and the platform of the
+/// goldens it records.
+String get hostPlatform => NativeEngine.hostPlatform;
 
-/// A platform other than this one.
-String get foreignPlatform =>
-    hostPlatform == 'linux-x86_64' ? 'windows-x86_64' : 'linux-x86_64';
+/// A platform of another OS than this one.
+String get foreignPlatform => hostPlatform.startsWith('linux-')
+    ? 'windows-11-x86_64'
+    : 'linux-ubuntu26.04-x86_64';
+
+/// Another version of this platform's OS, on its architecture
+/// (`macos-1-aarch64` on macOS 27): another platform, whose glyphs differ.
+String get otherOsVersionPlatform => switch (hostPlatform.split('-')) {
+  [final os, final version, final arch] =>
+    '$os-${version == '1' ? '2' : '1'}-$arch',
+  _ => fail('no OS version in $hostPlatform'),
+};
 
 void _writeConfig(Directory root, String yaml) =>
     File('${root.path}/.gleon/gleon.yaml').writeAsStringSync(yaml);
@@ -274,4 +283,4 @@ JsonSchema? _loadCaseSchema() {
 }
 
 /// The case schema the reports of this package's engine follow.
-const _caseSchemaPath = 'gleon-model/schema/case.v5.json';
+const _caseSchemaPath = 'gleon-model/schema/case.v6.json';

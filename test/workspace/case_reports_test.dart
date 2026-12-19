@@ -77,7 +77,7 @@ void main() {
     expect(report.containsKey('metrics'), isFalse);
     expect(report.containsKey('artifacts'), isFalse, reason: 'a pass');
     expect(report.containsKey('run_id'), isFalse, reason: 'no GLEON_RUN_ID');
-    expect(report, containsPair('schema_version', 5));
+    expect(report, containsPair('schema_version', 6));
     expect(report, containsPair('regions', isEmpty));
     expect(report['comparison'], {
       'masks': isEmpty,
@@ -89,11 +89,24 @@ void main() {
       },
     });
     expect(report['source'], {
+      'host_os': isNotEmpty,
       'renderer': startsWith('flutter-'),
       'tool': 'gleon_flutter',
       'tool_version': isNotEmpty,
     });
-    expect(report['platform'], {'arch': isNotEmpty, 'os': isNotEmpty});
+    final platform = report['platform'];
+    expect(platform, {
+      'arch': isNotEmpty,
+      'os': isNotEmpty,
+      'os_version': isNotEmpty,
+    });
+    if (platform case {
+      'arch': final String arch,
+      'os': final String os,
+      'os_version': final String osVersion,
+    }) {
+      expect('$os-$osVersion-$arch', hostPlatform);
+    }
     expect(report['test'], {
       'name': 'identical: schema-valid case without metrics',
     });

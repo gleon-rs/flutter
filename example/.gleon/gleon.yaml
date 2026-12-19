@@ -8,9 +8,10 @@ required_version: ">=0.1.0"
 # instead of scanning the goldens as screenshots.
 baselines: goldens
 
-# The goldens in test/goldens/ are recorded on an Apple silicon Mac (see
-# "Real text" in the package README).
-fallback_platform: macos-aarch64
+# The goldens in test/goldens/ are recorded on an Apple silicon Mac on macOS 27
+# (see "Real text" in the package README): other macOS versions draw glyphs
+# differently, so they ignore the text like other operating systems do.
+fallback_platform: macos-27-aarch64
 
 screenshots:
   - include: "test/goldens/**/*.png"

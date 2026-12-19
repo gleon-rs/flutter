@@ -1,3 +1,26 @@
+## 0.7.0
+
+- **Breaking: a platform names its OS version.** macOS 27 draws glyphs differently from macOS 26
+  (5.5–8.2% of each 16x16 square of text changed, above the 5% a golden's own platform allows), so
+  a golden recorded on one version failed on the next. A platform is now the OS, its version and
+  the processor: `macos-27-aarch64`, `linux-ubuntu26.04-x86_64` (the distribution and its release),
+  `windows-11-x86_64` (`10` or `11`; Windows Server 2025 counts as `11`). Another version of the
+  same OS is another platform: its text is ignored, everything else is still compared, and a pass
+  whose text differed says so once per test process.
+- **Migrate:** name the version in `fallback_platform` (`macos-aarch64` becomes
+  `macos-27-aarch64`); one without it is a config error that names the platform of the host. Then
+  run `flutter test --update-goldens` on that platform: goldens stamped `macos-aarch64` by an
+  earlier version count as recorded on another platform, and the case reports of
+  `.gleon/runs/` move to folders that name the version.
+- Case reports use schema 6 (`case.v6.json` of gleon): `platform.os_version`, and
+  `source.host_os` with the full version of the host (`macOS 27.3 (26C62)`).
+- The native library is gleon 0.5.0 (C ABI 14): the engine reports the platform of the host, so
+  the package never builds a platform name itself.
+- Contributors: `bin/check_cases.dart --canonical` fails a run whose reports come from any
+  platform but the `fallback_platform`, so a CI runner that moves to the next macOS fails instead
+  of quietly ignoring text. The macOS jobs run on macOS 27 (`xcode-27`) and build the library for
+  macOS 11 (`MACOSX_DEPLOYMENT_TARGET`). Flutter 3.50.3.
+
 ## 0.6.2
 
 - Bytes that are no complete PNG (no PNG at all, a PNG cut short, or one without image data)

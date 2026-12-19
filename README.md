@@ -180,22 +180,33 @@ draws differs between machines even on one OS: compare it under `ssim`.
 `flutter test` draws every glyph as the same box, so goldens cannot see text. `loadAppFonts()`
 loads the app's real fonts (each family of its `FontManifest.json`, `MaterialIcons` and Roboto).
 But each operating system rasterizes glyphs in its own way: about 40% of the pixels of a 16x16
-square of text differ between macOS and Linux, more than a changed digit (24%). So gleon compares
-the text of a golden only on the platform that recorded it:
+square of text differ between macOS and Linux, more than a changed digit (24%). Versions of one
+operating system differ too: from macOS 26 to macOS 27, 5.5–8.2% of each square changed. So
+gleon compares the text of a golden only on the platform that recorded it, and a platform is an
+operating system, its version and the processor (`macos-27-aarch64`):
 
 - `--update-goldens` writes that platform into the golden: a `gleon:platform` text chunk of the
   PNG, which image decoders ignore. The golden stays one file next to the test.
 - **On that platform** at most 5% of the pixels of each 16x16 square of text may differ. A
   changed digit fails.
-- **On other platforms** text is ignored. All else is compared under the golden's tolerance, so a
-  longer word, another font weight or a moved line still fails.
+- **On other platforms** text is ignored, also on another version of the same operating system
+  (a pass whose text differed there says so once per test process). All else is compared under
+  the golden's tolerance, so a longer word, another font weight or a moved line still fails.
 
-**CI:** run one job on the platform that records your goldens (a macOS runner for goldens of a
-Mac). Only this job compares text. With that platform as `fallback_platform` in
+| Operating system | Version in the platform                           | Example                    |
+| ---------------- | ------------------------------------------------- | -------------------------- |
+| macOS            | major version                                     | `macos-27-aarch64`         |
+| Linux            | distribution and its release (`/etc/os-release`)  | `linux-ubuntu26.04-x86_64` |
+| Windows          | `10` or `11` (Windows Server 2025 counts as `11`) | `windows-11-x86_64`        |
+
+**CI:** run one job on the platform that records your goldens (a macOS 27 runner for goldens of
+a Mac on macOS 27). Only this job compares text. With that platform as `fallback_platform` in
 `.gleon/gleon.yaml`, set `GLEON_REQUIRE_CANONICAL=1` in this job: it then compares the text of
 every golden as its own, also of goldens recorded on other platforms (under the text tolerance:
 5% of each square, or the `textTolerance` you set). Their glyphs fail there where they differ,
-until the golden is recorded on that platform.
+until the golden is recorded on that platform. When the runner image moves to the next version of
+its operating system, it is another platform: its text is no longer compared. Record the goldens
+again there and name it as the `fallback_platform`.
 
 ### Recording goldens on any platform
 
@@ -280,7 +291,7 @@ names the platform that records the goldens:
 
 ```yaml
 # .gleon/gleon.yaml
-fallback_platform: macos-aarch64
+fallback_platform: macos-27-aarch64
 ```
 
 <details>
@@ -292,7 +303,7 @@ fallback_platform: macos-aarch64
 baselines: goldens
 
 # The canonical platform: goldens without a stamp were recorded there (see Real text).
-fallback_platform: macos-aarch64
+fallback_platform: macos-27-aarch64
 
 exclude: "test/goldens/experimental/**"
 
@@ -335,9 +346,11 @@ artifacts: .gleon/runs/latest/artifacts
   another mode is a config error, never silently ignored. Unknown keys are rejected.
 - **Priority:** the `tolerance` of a call beats the rule, which beats exact; `textTolerance` beats
   `text_tolerance`. The masks of the rule are added to the call's `ignoreRegions`.
-- **`fallback_platform`** applies to every golden of the workspace. It takes OS and architecture
-  under the names a process reports (`macos-aarch64`, `linux-x86_64`, `linux-aarch64`,
-  `windows-x86_64`; `macos-arm64`, `linux-x64` and `darwin` read as them).
+- **`fallback_platform`** applies to every golden of the workspace. It names the OS, its version
+  and the architecture, under the names a process reports (`macos-27-aarch64`,
+  `linux-ubuntu26.04-x86_64`, `windows-11-x86_64`; `arm64`, `x64` and `darwin` read as
+  `aarch64`, `x86_64` and `macos`), or as `{ os: macos, os_version: "27", arch: aarch64 }`. One
+  without the OS version is a config error, whose message names the platform of the host.
 - **`exclude`** is the opt-out: such a golden compares exactly, its text as pixels, and is written
   without a stamp, as Flutter does. A golden that no rule matches compares exactly too, but is
   stamped and tracked.
@@ -382,8 +395,10 @@ metrics:
 - A case report holds the SHA-256 and size of golden and candidate, the platform of the golden's
   stamp, the tolerance and masks, the outcome (`identical`, `match`, `mismatch`,
   `dimension_mismatch`, `error`, `updated`, `missing`), the metrics with their headroom to each
-  threshold, the failure images, the test name, platform, Flutter version and timings. The JSON
-  Schema is `gleon-model/schema/case.v5.json` in the gleon repository, shared with the CLI.
+  threshold, the failure images, the test name, platform (with its OS version), the full OS
+  version of the host (`source.host_os`, e.g. `macOS 27.3 (26C62)`), Flutter version and timings.
+  The JSON Schema is `gleon-model/schema/case.v6.json` in the gleon repository, shared with the
+  CLI.
 - Each test file runs in its own process, so reports of one run stay until overwritten. Set
   `GLEON_RUN_ID` (for example `${{ github.run_id }}-${{ github.run_attempt }}`; letters, digits,
   `.`, `_` and `-`, up to 128) to stamp the reports of a run with one id.
