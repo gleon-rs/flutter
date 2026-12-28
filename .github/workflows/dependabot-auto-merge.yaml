@@ -1,7 +1,10 @@
-# Enables auto-merge for the minor and patch updates of Dependabot: GitHub merges them once the
-# checks that the ruleset of `main` requires are green (the Auto-approve job of the Pull Request
-# Check workflow approves them). A group with a major update, or with one whose size Dependabot
-# does not state, waits for a manual merge.
+# Approves the minor and patch updates of Dependabot and lets GitHub merge them once the checks
+# that the ruleset of `main` requires are green. A group with a major update, or with one whose
+# size Dependabot does not state, waits for a manual review.
+#
+# The approval is the gate: the ruleset requires one and dismisses it when a push changes the PR,
+# and only this workflow approves Dependabot's PRs, after its checks. A push it skips or fails on
+# is not approved, so it does not merge even while auto-merge is still enabled.
 #
 # It needs "Allow auto-merge" in the repository settings, required status checks in the ruleset of
 # `main`, and the Dependabot secret AUTO_MERGE_TOKEN: a fine-grained token of the owner with write
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   auto-merge:
-    name: Enable auto-merge
+    name: Approve and auto-merge
     # Both: the PR is Dependabot's, and so is the push (not a commit someone added to its branch).
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
@@ -30,7 +33,7 @@ jobs:
     timeout-minutes: 4
     steps:
       # Security: no checkout and no third-party action, which could read the token.
-      - name: Enable auto-merge for minor and patch updates
+      - name: Approve and enable auto-merge
         env:
           GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -55,17 +58,20 @@ jobs:
               )) | length) as $small
             | all(.[]; .author.login == "dependabot[bot]") and $all > 0 and $small == $all')
           if [ "$SMALL" != "true" ]; then
-            echo "::notice::Not only minor and patch updates: left for a manual merge."
+            echo "::notice::Not only minor and patch updates: left for a manual review."
             exit 0
           fi
 
-          # Without required checks the PR would merge before the CI has finished.
+          # Without required checks an approved PR would merge before the CI has finished.
           CHECKS=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
-            --jq 'any(.[]; .type == "required_status_checks")')
+            --jq 'any(.[]; .parameters.required_status_checks | length > 0)')
           if [ "$CHECKS" != "true" ]; then
             echo "::error::The ruleset of main requires no status checks: refusing to auto-merge."
             exit 1
           fi
 
-          # Bound to the commit that was checked above.
+          # Auto-merge first, so a PR is never approved without it. Both are bound to the commit
+          # that was checked above.
           gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --squash --match-head-commit "$HEAD_SHA"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" \
+            -f event=APPROVE -f commit_id="$HEAD_SHA" --silent
