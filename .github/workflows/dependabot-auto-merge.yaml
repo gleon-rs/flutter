@@ -1,0 +1,71 @@
+# Enables auto-merge for the minor and patch updates of Dependabot: GitHub merges them once the
+# checks that the ruleset of `main` requires are green (the Auto-approve job of the Pull Request
+# Check workflow approves them). A group with a major update, or with one whose size Dependabot
+# does not state, waits for a manual merge.
+#
+# It needs "Allow auto-merge" in the repository settings, required status checks in the ruleset of
+# `main`, and the Dependabot secret AUTO_MERGE_TOKEN: a fine-grained token of the owner with write
+# access to contents, pull requests and workflows. GITHUB_TOKEN will not do: it cannot merge
+# changes of workflow files, and its merges do not start the push run on main.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge
+    # Both: the PR is Dependabot's, and so is the push (not a commit someone added to its branch).
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 4
+    steps:
+      # Security: no checkout and no third-party action, which could read the token.
+      - name: Enable auto-merge for minor and patch updates
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Every push starts over: Dependabot may turn a minor update into a major one in the same
+          # PR, which must not merge because an earlier commit was accepted.
+          ENABLED=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json autoMergeRequest \
+            --jq '.autoMergeRequest != null')
+          if [ "$ENABLED" = "true" ]; then
+            gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --disable-auto
+          fi
+
+          # Dependabot lists each dependency of a commit with its update type. Every one must be
+          # minor or patch.
+          SMALL=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '
+            [.[].commit.message | split("\n")[]] as $lines
+            | ($lines | map(select(startswith("- dependency-name: "))) | length) as $all
+            | ($lines | map(select(
+                . == "  update-type: version-update:semver-minor"
+                or . == "  update-type: version-update:semver-patch"
+              )) | length) as $small
+            | all(.[]; .author.login == "dependabot[bot]") and $all > 0 and $small == $all')
+          if [ "$SMALL" != "true" ]; then
+            echo "::notice::Not only minor and patch updates: left for a manual merge."
+            exit 0
+          fi
+
+          # Without required checks the PR would merge before the CI has finished.
+          CHECKS=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
+            --jq 'any(.[]; .type == "required_status_checks")')
+          if [ "$CHECKS" != "true" ]; then
+            echo "::error::The ruleset of main requires no status checks: refusing to auto-merge."
+            exit 1
+          fi
+
+          # Bound to the commit that was checked above.
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --squash --match-head-commit "$HEAD_SHA"
