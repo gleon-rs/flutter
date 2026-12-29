@@ -37,7 +37,7 @@ dependencies:
   test_api: ^0.7.14
 
 dev_dependencies:
-  bench_press: ^0.4.2
+  bench_press: ^0.5.0
   dart_code_metrics_presets: ^2.34.0
   flutter_lints: ^6.0.0
   json_schema: ^5.2.3
