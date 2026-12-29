@@ -1,6 +1,6 @@
 # Pull request hygiene: branch name and title conventions, assignee, reviewer, and
-# auto-approval of Dependabot and owner pull requests (branch protection still requires the
-# checks to pass).
+# auto-approval of owner pull requests (branch protection still requires the checks to pass; the
+# Dependabot auto-merge workflow approves those of Dependabot, after checking the update).
 name: Pull Request Check
 
 on:
@@ -95,14 +95,13 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.user.login == 'dependabot[bot]' ||
-       github.event.pull_request.user.login == 'tsinis')
+      github.event.pull_request.user.login == 'tsinis'
     runs-on: ubuntu-26.04
     timeout-minutes: 4
     permissions:
       pull-requests: write
     steps:
-      - name: Approve Dependabot and owner pull requests
+      - name: Approve owner pull requests
         uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
