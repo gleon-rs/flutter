@@ -11,7 +11,8 @@ void main() {
   String report({
     String? recorded,
     String os = 'macos',
-    String? osVersion = '27',
+    String osVersion = '27',
+    bool hasOsVersion = true,
     String arch = 'aarch64',
     double text = CaseCheck.ownText,
     bool hasText = true,
@@ -23,10 +24,19 @@ void main() {
     'golden': {'path': golden, 'platform': ?recorded},
     'name': 'test/goldens/a',
     'outcome': outcome,
-    'platform': {'arch': arch, 'os': os, 'os_version': ?osVersion},
+    'platform': {
+      'arch': arch,
+      'os': os,
+      'os_version': ?(hasOsVersion ? osVersion : null),
+    },
     'run_id': ?runId,
     'schema_version': version,
   });
+
+  /// `<os>-<os_version>-<arch>` of a report's [platform], without the version
+  /// when it names none.
+  String platformKey(Map<String, Object?> platform) =>
+      [platform['os'], ?platform['os_version'], platform['arch']].join('-');
 
   /// The problems of [content] filed at [location] (relative to `cases/`),
   /// by default where it belongs: `<os>-<os_version>-<arch>/<name>.json`.
@@ -34,18 +44,9 @@ void main() {
     final belongs = switch (json.decode(content)) {
       {
         'name': final String name,
-        'platform': {
-          'arch': final String arch,
-          'os': final String os,
-          'os_version': final String osVersion,
-        },
+        'platform': final Map<String, Object?> platform,
       } =>
-        '$os-$osVersion-$arch/$name.json',
-      {
-        'name': final String name,
-        'platform': {'arch': final String arch, 'os': final String os},
-      } =>
-        '$os-$arch/$name.json',
+        '${platformKey(platform)}/$name.json',
       _ => 'a.json',
     };
 
@@ -102,7 +103,7 @@ void main() {
     });
 
     test('a platform without an OS version is a problem', () {
-      expect(problemsOf(check, report(osVersion: null, text: 1)), [
+      expect(problemsOf(check, report(hasOsVersion: false, text: 1)), [
         'the platform macos-aarch64 names no OS version',
       ]);
     });

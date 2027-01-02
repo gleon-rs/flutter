@@ -81,10 +81,7 @@ final class CaseCheck {
       // version of: the forms of `PlatformInfo::key` (gleon-model's
       // `src/platform.rs`) a gleon-ffi report has, since gleon-ffi records
       // the host, whose OS, OS version and architecture contain no `-`.
-      final osVersion = switch (decoded['platform']) {
-        {'os_version': final String osVersion} => osVersion,
-        _ => null,
-      };
+      final osVersion = _osVersionOf(decoded['platform']);
       final platformKey = osVersion == null
           ? '$os-$arch'
           : '$os-$osVersion-$arch';
@@ -119,6 +116,12 @@ final class CaseCheck {
 
     return const ['not a case report'];
   }
+
+  /// The OS version a report's [platform] names, if any.
+  static String? _osVersionOf(Object? platform) => switch (platform) {
+    {'os_version': final String named} => named,
+    _ => null,
+  };
 
   /// The problem of a run with [count] reports, if it has too few.
   String? tooFew(int count) => count < minCases

@@ -29,8 +29,12 @@ void main() {
       final message = await matchesGoldenFile(Swatch.golden)
           .matchAsync(Swatch.finder);
 
-      expect(message, contains('1 of 6000px'));
-      expect(message, contains('gleon exact'));
+      expect(
+        message,
+        contains(
+          '0.0167% (1 of 6000px) differ at (10, 10) 1x1px (gleon exact)',
+        ),
+      );
       expect(message, contains('Failure feedback can be found at'));
       expect(message, contains('(the differences: `swatch_gleonDiff.png`)'));
       for (final suffix in ['masterImage', 'testImage', 'gleonDiff']) {

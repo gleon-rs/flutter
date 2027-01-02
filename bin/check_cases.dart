@@ -71,7 +71,7 @@ void main(List<String> args) {
   String? fallbackPlatform;
   String? runId;
   int? minCases;
-  var isCanonical = false;
+  bool isCanonical = false;
   final outcomes = <String>{};
   final rest = args.iterator;
   while (rest.moveNext()) {

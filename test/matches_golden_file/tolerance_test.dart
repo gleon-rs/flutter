@@ -29,7 +29,25 @@ void main() {
       ).matchAsync(Swatch.finder);
 
       expect(message, contains('50.00%'));
+      expect(message, contains('differ at (0, 0) 50x60px'), reason: 'where');
       expect(message, contains('gleon pixel ≤ 1.00%'));
+    });
+
+    testWidgets('says how many areas failed and the largest', (tester) async {
+      await tester.pumpWidget(
+        const Swatch(dot: Offset(80, 40), accent: Color(0xFF4CAF50)),
+      );
+      final message = await matchesGoldenFile(
+        Swatch.golden,
+        tolerance: const .pixel(maxDiffRatio: 0.01),
+      ).matchAsync(Swatch.finder);
+
+      expect(
+        message,
+        contains(
+          '(3001 of 6000px) differ in 2 areas, largest at (0, 0) 50x60px',
+        ),
+      );
     });
 
     testWidgets('antiAlias takes most sub-pixel noise', (tester) async {
@@ -80,7 +98,7 @@ void main() {
         ),
       ).matchAsync(Swatch.finder);
 
-      expect(message, contains('(1 of 6000px)'));
+      expect(message, contains('(1 of 6000px) differ at (10, 10) 1x1px'));
     });
 
     testWidgets('channelTolerance takes a one-level drift', (tester) async {
@@ -153,6 +171,18 @@ void main() {
       ).matchAsync(Swatch.finder);
 
       expect(message, contains('failing area at (0, 0) 50x60px'));
+    });
+
+    testWidgets('names the largest of several failing areas', (tester) async {
+      await tester.pumpWidget(
+        const Swatch(dot: Offset(80, 40), accent: Color(0xFF4CAF50)),
+      );
+      final message = await matchesGoldenFile(
+        Swatch.golden,
+        tolerance: const .ssim(),
+      ).matchAsync(Swatch.finder);
+
+      expect(message, contains('2 failing areas, largest at (0, 0) 50x60px: '));
     });
 
     testWidgets('reports the configured thresholds', (tester) async {

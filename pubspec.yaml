@@ -21,7 +21,7 @@ topics:
 
 environment:
   sdk: ^3.14.0
-  flutter: ">=3.50.0"
+  flutter: ^3.50.0
 
 # Runtime dependencies are only what the build hook and the re-exported
 # flutter_test need; the hook runs in the consumer's package graph.
