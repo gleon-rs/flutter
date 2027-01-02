@@ -15,8 +15,14 @@
   `.gleon/runs/` move to folders that name the version. Delete `.gleon/runs/` once: the reports
   of the old folders stay otherwise, and `bin/check_cases.dart` and `gleon report` read every
   report of a run directory.
-- Case reports use schema 6 (`case.v6.json` of gleon): `platform.os_version`, and
-  `source.host_os` with the full version of the host (`macOS 27.3 (26C62)`).
+- A failure names where it is. Failing pixels near each other are one area (a changed word, not
+  each letter): `0.0167% (1 of 6000px) differ at (10, 10) 1x1px`, or for a failure in several
+  places `differ in 3 areas, largest at (4, 8) 16x32px`; with `ssim`,
+  `3 failing areas, largest at (4, 8) 16x32px: ...` (one failing area reads as before). Verdicts
+  are unchanged.
+- Case reports use schema 6 (`case.v6.json` of gleon): `platform.os_version`,
+  `source.host_os` with the full version of the host (`macOS 27.3 (26C62)`), and `clusters` of a
+  mismatch: the number of its failing areas, and the 8 largest with their bounds and pixels.
 - The native library is gleon 0.5.0 (C ABI 14): the engine reports the platform of the host, so
   the package never builds a platform name itself.
 - Contributors: `bin/check_cases.dart --canonical` fails a run whose reports come from any

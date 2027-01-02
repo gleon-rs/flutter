@@ -229,11 +229,15 @@ String get otherOsVersionPlatform => switch (hostPlatform.split('-')) {
   _ => fail('no OS version in $hostPlatform'),
 };
 
-String _otherVersion(String os, String version) => switch (os) {
-  'windows' => ['11', '10'],
-  'linux' => ['debian12', 'debian13'],
-  _ => ['1', '2'],
-}.firstWhere((other) => other != version);
+String _otherVersion(String os, String version) {
+  final (first, second) = switch (os) {
+    'windows' => ('11', '10'),
+    'linux' => ('debian12', 'debian13'),
+    _ => ('1', '2'),
+  };
+
+  return first == version ? second : first;
+}
 
 void _writeConfig(Directory root, String yaml) =>
     File('${root.path}/.gleon/gleon.yaml').writeAsStringSync(yaml);

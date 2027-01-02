@@ -55,6 +55,25 @@ void main() {
 
       expect(message, contains('(gleon exact, text ignored)'));
     });
+
+    // Where the shapes failed, and how much the worst tile of text differs.
+    testWidgets('names the place and the text for $name', (tester) async {
+      await tester.pumpWidget(mutation);
+      final message = await matchesGoldenFile(
+        Caption.golden,
+        textTolerance: 0.1,
+      ).matchAsync(Caption.finder);
+
+      expect(
+        message,
+        matches(
+          RegExp(
+            r'px\) differ (at|in \d+ areas, largest at) \(\d+, \d+\) '
+            r'\d+x\d+px, text up to [\d.]+% of a tile \(',
+          ),
+        ),
+      );
+    });
   }
 
   // Changes of text alone keep the layout: against the unstamped golden they
@@ -113,6 +132,7 @@ screenshots:
   - include: "test/goldens/*.png"
     mode: ssim
     text_tolerance: 0.1
+metrics: { enabled: true, console: false }
 ''',
       extraGoldens: const {'goldens/caption.png': 'caption.png'},
     );
@@ -123,6 +143,13 @@ screenshots:
 
     expect(message, contains('": text up to'));
     expect(message, contains('text ≤ 10.00% per tile)'));
+    final report = sandbox.readCase('test/goldens/caption');
+    expect(report, containsPair('outcome', 'mismatch'));
+    expect(
+      report.containsKey('clusters'),
+      isFalse,
+      reason: 'text is described by its worst tile',
+    );
   });
 
   // Glyph ink reaching beyond the boxes of its line must stay in the text

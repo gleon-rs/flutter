@@ -75,6 +75,7 @@ void main() {
       reason: 'identical PNGs hash the same',
     );
     expect(report.containsKey('metrics'), isFalse);
+    expect(report.containsKey('clusters'), isFalse);
     expect(report.containsKey('artifacts'), isFalse, reason: 'a pass');
     expect(report.containsKey('run_id'), isFalse, reason: 'no GLEON_RUN_ID');
     expect(report, containsPair('schema_version', 6));
@@ -147,6 +148,7 @@ void main() {
     final metrics = report['metrics'];
 
     expect(report, containsPair('outcome', 'match'));
+    expect(report.containsKey('clusters'), isFalse);
     expect(
       metrics,
       allOf(
@@ -189,6 +191,15 @@ void main() {
         .matcher(Swatch.golden)
         .matchAsync(Swatch.finder);
     final report = sandbox.readCase('test/goldens/swatch');
+    const recoloredHalf = {
+      'count': 1,
+      'largest': [
+        {
+          'pixels': 3000,
+          'rect': {'height': 60, 'width': 50, 'x': 0, 'y': 0},
+        },
+      ],
+    };
 
     expect(failure, contains('failing area'));
     expect(report, containsPair('outcome', 'mismatch'));
@@ -205,6 +216,7 @@ void main() {
       containsPair('max_excess', greaterThan(0)),
       reason: 'the envelope gate failed',
     );
+    expect(report['clusters'], recoloredHalf, reason: 'where it failed');
   });
 
   testWidgets('dimension mismatch is recorded without metrics', (tester) async {
@@ -216,6 +228,7 @@ void main() {
     expect(report, containsPair('outcome', 'dimension_mismatch'));
     expect(report['candidate'], containsPair('height', 61));
     expect(report.containsKey('metrics'), isFalse);
+    expect(report.containsKey('clusters'), isFalse);
   });
 
   testWidgets('--update-goldens records an updated case', (tester) async {
@@ -228,6 +241,7 @@ void main() {
 
     expect(report, containsPair('outcome', 'updated'));
     expect(report.containsKey('metrics'), isFalse);
+    expect(report.containsKey('clusters'), isFalse);
     expect(report['golden'], containsPair('path', 'test/goldens/new.png'));
   });
 
@@ -252,6 +266,7 @@ void main() {
       '`flutter test --update-goldens`.',
     );
     expect(report, containsPair('outcome', 'missing'));
+    expect(report.containsKey('clusters'), isFalse);
     expect(report['golden'], {'path': 'test/goldens/new/swatch.png'});
     expect(report['candidate'], containsPair('sha256', _isSha256()));
     expect(
@@ -271,6 +286,7 @@ void main() {
     expect(failure, isNot(contains(GleonGoldenComparator.bugHint)));
     expect(report, containsPair('outcome', 'error'));
     expect(report, containsPair('error_kind', 'image'));
+    expect(report.containsKey('clusters'), isFalse);
     expect(report, containsPair('message', startsWith('candidate image')));
     expect(report.containsKey('artifacts'), isFalse);
   });

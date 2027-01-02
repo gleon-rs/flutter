@@ -77,7 +77,7 @@ reviews:
 
     - path: "lib/src/core/native/**"
       instructions: >
-        FFI boundary to `gleon-ffi` (plain `extern "C"`, C ABI 13). The most safety-critical
+        FFI boundary to `gleon-ffi` (plain `extern "C"`, C ABI 14). The most safety-critical
         Dart code in the package.
 
         - Signatures and the `GleonCall`/`GleonSummary`/`GleonSlice` structs must match the Rust

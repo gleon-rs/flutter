@@ -189,7 +189,9 @@ void main() {
     );
     final report = sandbox.readCase(_name);
 
-    expect(first, [
+    expect(first, hasLength(1));
+    expect(
+      first.firstOrNull,
       allOf(
         startsWith(
           'gleon: golden "${Caption.golden}" was recorded on '
@@ -197,7 +199,7 @@ void main() {
         ),
         contains('not compared across versions or CPUs of an OS'),
       ),
-    ]);
+    );
     expect(again, isEmpty, reason: 'once per session');
     expect(report['golden'], containsPair('platform', otherOsVersionPlatform));
     expect(
@@ -226,15 +228,16 @@ void main() {
       () async => expect(await _compare(sandbox), isNull),
     );
 
-    expect(lines, [
-      startsWith(
-        'gleon: golden "${Caption.golden}" was recorded on '
-        '$otherOsVersionPlatform',
-      ),
-    ]);
+    expect(lines, hasLength(1));
     expect(
-      lines.single,
-      isNot(contains('not compared across versions or CPUs of an OS')),
+      lines.firstOrNull,
+      allOf(
+        startsWith(
+          'gleon: golden "${Caption.golden}" was recorded on '
+          '$otherOsVersionPlatform',
+        ),
+        isNot(contains('not compared across versions or CPUs of an OS')),
+      ),
       reason: 'the warning of the fallback platform says it all',
     );
   });
@@ -269,8 +272,7 @@ void main() {
     );
   });
 
-  testWidgets('a fallback platform with a version its OS never reports is a '
-      'config error', (tester) async {
+  testWidgets('an OS version never reported is a config error', (tester) async {
     final sandbox = WorkspaceSandbox.create(_yaml('macos-27.3-aarch64'));
     await tester.pumpWidget(const Caption());
 

@@ -27,6 +27,7 @@ abstract final class NativeEngine {
   static final int _abiVersion = loadAbiVersion(GleonFfi.abiVersion);
 
   /// Asked once per process, after the ABI check.
+  // ignore: avoid-explicit-type-declaration, not obvious from the initializer.
   static final String _hostPlatform = _text(GleonFfi.hostPlatform());
 
   /// `gleon_golden` mode: compare the candidate with the golden.

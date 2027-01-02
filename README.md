@@ -116,8 +116,9 @@ are empty or negative, throw an `ArgumentError` when the matcher is created. Wit
 version of 3.10 or newer, dot shorthands keep calls short: `tolerance: const .ssim()`. Rules for
 many goldens go into [`.gleon/gleon.yaml`](#configuration-with-gleongleonyaml).
 
-A failure shows the metric and the thresholds, and writes `failures/<name>_masterImage.png`,
-`_testImage.png` and `_gleonDiff.png` next to the test, like Flutter does.
+A failure shows the metric, where it failed and the thresholds, and writes
+`failures/<name>_masterImage.png`, `_testImage.png` and `_gleonDiff.png` next to the test, like
+Flutter does.
 
 <details>
 <summary>Pixel options: count rendering noise of shapes as equal</summary>
@@ -163,6 +164,13 @@ draws differs between machines even on one OS: compare it under `ssim`.
 <details>
 <summary>Failure output in detail</summary>
 
+- A failure names where it is: `0.0167% (1 of 6000px) differ at (10, 10) 1x1px`, as left, top and
+  size in pixels of the image. Failing pixels near each other count as one area, so a changed
+  word is one area, not one per letter: always when they are within 8 pixels of each other both
+  horizontally and vertically, never when they are 16 or more apart in either direction with
+  nothing failing between them (they are grouped on a grid of 8x8 squares). A failure in several places says how many and where the largest is:
+  `differ in 3 areas, largest at (4, 8) 16x32px`; with `ssim`, `3 failing areas, largest at ...`.
+  Text that failed its own tolerance is named by its share of a square, not by an area.
 - `<name>` is the file name of the golden only, as in Flutter: goldens of the same name in
   different folders, compared from tests in one directory, share these files. The
   [failure images](#metrics) of a workspace keep each golden apart.
@@ -397,7 +405,8 @@ metrics:
 - A case report holds the SHA-256 and size of golden and candidate, the platform of the golden's
   stamp, the tolerance and masks, the outcome (`identical`, `match`, `mismatch`,
   `dimension_mismatch`, `error`, `updated`, `missing`), the metrics with their headroom to each
-  threshold, the failure images, the test name, platform (with its OS version), the full OS
+  threshold, the areas a mismatch failed in (`clusters`: their number, and the 8 largest with
+  their bounds and failing pixels), the failure images, the test name, platform (with its OS version), the full OS
   version of the host (`source.host_os`, e.g. `macOS 27.3 (26C62)`), Flutter version and timings.
   The JSON Schema is `gleon-model/schema/case.v6.json` in the gleon repository, shared with the
   CLI.
